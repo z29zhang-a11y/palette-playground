@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Generate five-color palettes and copy your favorite shades.">
+  <title>Palette Playground</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f3ff; color: #231942; font: 1rem/1.5 system-ui, sans-serif; }
+    main { width: min(100% - 2rem, 68rem); margin: 0 auto; padding: clamp(2rem, 8vw, 7rem) 0 2rem; }
+    header { border-top: 3px solid currentColor; padding-top: 1.5rem; }
+    h1 { font: 700 clamp(2.6rem, 8vw, 6rem)/.98 Georgia, serif; letter-spacing: -.055em; margin: 0; }
+    p { margin: .85rem 0 0; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: 2rem 0 1.25rem; }
+    button { font: inherit; cursor: pointer; }
+    #generate { border: 0; border-radius: 2rem; background: #352273; color: white; padding: .75rem 1.25rem; font-weight: 650; }
+    #generate:hover { background: #5038a0; }
+    #status { margin: 0; min-height: 1.5em; }
+    #palette { display: grid; grid-template-columns: repeat(5, 1fr); border: 2px solid #231942; border-radius: 1.25rem; overflow: hidden; }
+    .swatch { display: flex; align-items: end; justify-content: center; min-height: clamp(12rem, 30vw, 24rem); border: 0; padding: 1rem .5rem; }
+    .swatch span { background: #fff; color: #231942; border-radius: 2rem; padding: .35rem .7rem; font: 700 1rem/1.5 ui-monospace, monospace; }
+    .swatch:hover span { background: #231942; color: white; }
+    :focus-visible { outline: 3px solid #231942; outline-offset: 4px; }
+    .swatch:focus-visible { outline: 0; }
+    .swatch:focus-visible span { outline: 3px solid #231942; outline-offset: 3px; }
+    @media (max-width: 38rem) {
+      #palette { grid-template-columns: 1fr; }
+      .swatch { min-height: 4.5rem; align-items: center; justify-content: start; padding: .7rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Palette Playground</h1>
+      <p>Generate a five-color palette, then select a swatch to copy its hex code.</p>
+    </header>
+    <div class="toolbar">
+      <button type="button" id="generate">New palette</button>
+      <p id="status" role="status"></p>
+    </div>
+    <div id="palette" role="group" aria-label="Color palette"></div>
+  </main>
+  <script>
+    const palette = document.querySelector('#palette');
+    const status = document.querySelector('#status');
+    const initialColors = ['#27225C', '#664AAF', '#AD8BEB', '#F8B7D4', '#FFCF94'];
+
+    function toHex(hue, saturation, lightness) {
+      const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+      const sector = hue / 60;
+      const second = chroma * (1 - Math.abs(sector % 2 - 1));
+      const offset = lightness - chroma / 2;
+      const channels = [
+        [chroma, second, 0], [second, chroma, 0], [0, chroma, second],
+        [0, second, chroma], [second, 0, chroma], [chroma, 0, second],
+      ][Math.floor(sector)];
+      return '#' + channels.map(channel => Math.round((channel + offset) * 255)
+        .toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+
+    function renderPalette(colors) {
+      palette.replaceChildren(...colors.map(color => {
+        const swatch = document.createElement('button');
+        swatch.type = 'button';
+        swatch.className = 'swatch';
+        swatch.style.backgroundColor = color;
+        swatch.setAttribute('aria-label', `Copy ${color}`);
+        const label = document.createElement('span');
+        label.textContent = color;
+        swatch.append(label);
+        swatch.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(color);
+            status.textContent = `Copied ${color}`;
+          } catch {
+            status.textContent = `Copy unavailable. Hex code ${color}`;
+          }
+        });
+        return swatch;
+      }));
+    }
+
+    document.querySelector('#generate').addEventListener('click', () => {
+      const hue = Math.floor(Math.random() * 360);
+      const shades = [[0, .47, .25], [18, .52, .43], [36, .64, .67], [88, .75, .81], [144, .82, .74]];
+      renderPalette(shades.map(([shift, saturation, lightness]) =>
+        toHex((hue + shift) % 360, saturation, lightness)));
+      status.textContent = 'New palette generated';
+    });
+
+    renderPalette(initialColors);
+  </script>
+</body>
+</html>
